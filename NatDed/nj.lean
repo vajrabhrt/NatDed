@@ -1,4 +1,14 @@
-import Mathlib
+module
+
+public import Mathlib
+
+/-!
+# Natural deduction in NJ
+This file formalises the natural deduction system NJ for intuitionistic
+propositional logic.
+-/
+
+@[expose] public section
 
 set_option linter.style.setOption false
 set_option linter.flexible false

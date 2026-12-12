@@ -1,4 +1,12 @@
-import Mathlib
+module
+
+public import Mathlib          -- importers also get Mathlib
+
+/-!
+# Rank definitions and calculations.
+-/
+
+@[expose] public section
 
 set_option linter.style.setOption false
 set_option linter.flexible false
@@ -164,7 +172,7 @@ instance : Std.Commutative pairAdd := ⟨pairAdd_comm⟩
 
 @[simp]
 lemma leftId_00 : ∀ r : Rank, pairAdd ⟨0, 0⟩ r = r := by
-  intros; simp [pairAdd]; split_ifs <;> ext <;> try grind
+  intros; simp [pairAdd]; split_ifs <;> ext <;> grind
 
 @[simp]
 lemma rightId_00 : ∀ r : Rank, pairAdd r ⟨0,0⟩ = r := by
@@ -215,7 +223,7 @@ lemma pairAdd_left_monotone : ∀ r r1 r2 : Rank, r1 ≤ r2 → r1 * r ≤ r2 * 
   rintro ⟨d,w⟩ ⟨d1,w1⟩ ⟨d2,w2⟩ ((h | ⟨h1,h2⟩) | ⟨h1,h2⟩) <;>
     rw [rank_mul_def] <;> rw [rank_mul_def] <;>
     simp [pairAdd] <;> split_ifs <;>
-    rw [rank_le_rank_iff] <;> try grind
+    rw [rank_le_rank_iff] <;> grind
 
 @[simp]
 lemma pairAdd_right_monotone : ∀ r r1 r2 : Rank, r1 ≤ r2 → r * r1 ≤ r * r2 := by
@@ -259,17 +267,17 @@ instance : MulRightMono Rank := ⟨λ r a b h ↦ pairAdd_left_monotone r a b h�
 
 lemma pairAdd_fst : ∀ (r1 r2 : Rank), (r1 * r2).1 = max r1.1 r2.1 := by
   intro ⟨d1, w1⟩ ⟨d2, w2⟩
-  rw [rank_mul_def]; simp [pairAdd]; split_ifs <;> try grind
+  rw [rank_mul_def]; simp [pairAdd]; split_ifs <;> grind
 
 @[simp]
 lemma left_pairAdd_consumed : ∀ (r s : Rank), r.1 < (r * s).1 → r * s = s := by
   intro ⟨dr,wr⟩ ⟨ds,ws⟩; simp;
-  rw [rank_mul_def]; simp [pairAdd]; split_ifs <;> try grind
+  rw [rank_mul_def]; simp [pairAdd]; split_ifs <;> grind
 
 @[simp]
 lemma right_pairAdd_consumed : ∀ (r s : Rank), r.1 < (s * r).1 → s * r = s := by
   intro ⟨dr,wr⟩ ⟨ds,ws⟩;
-  rw [rank_mul_def]; simp [pairAdd]; split_ifs <;> try grind
+  rw [rank_mul_def]; simp [pairAdd]; split_ifs <;> grind
 
 @[simp]
 lemma pairAdd_lt_rank : ∀ (p q r : Rank), (p * q).1 < r.1 ↔ p.1 < r.1 ∧ q.1 < r.1 := by
@@ -324,12 +332,12 @@ lemma pairAdd_lt_left_preserved : ∀ r s t : Rank, 0 < s.2 → t.1 ≤ s.1 → 
   intro r s t A B; simp [rank_lt_rank_iff]; constructor
   · rintro (A | ⟨A1,A2⟩)
     · rw [rank_mul_def]; rw [rank_mul_def]
-      simp [pairAdd]; split_ifs <;> try grind
+      simp [pairAdd]; split_ifs <;> grind
     · by_cases D: t.1 < s.1 <;>
       rw [rank_mul_def] <;> rw [rank_mul_def] <;>
       simp [pairAdd] <;> split_ifs <;> grind
   · rw [rank_mul_def]; rw [rank_mul_def];
-    simp [pairAdd]; split_ifs <;> intros <;>  try grind
+    simp [pairAdd]; split_ifs <;> intros <;> grind
 
 
 @[simp]
@@ -354,7 +362,7 @@ lemma pairAdd_left_monotone_strict : ∀ r r1 r2 : Rank,
   rintro ⟨d,w⟩ ⟨d1,w1⟩ ⟨d2,w2⟩ (⟨g1,g2⟩ | ⟨g1,g2⟩) f <;>
     rw [rank_mul_def] <;> rw [rank_mul_def] <;>
     simp [pairAdd] at * <;> split_ifs <;>
-    simp [rank_lt_rank_iff] <;> try grind
+    simp [rank_lt_rank_iff] <;> grind
 
 
 @[simp]

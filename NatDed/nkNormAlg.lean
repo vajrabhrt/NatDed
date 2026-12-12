@@ -1,5 +1,13 @@
-import Mathlib
-import NatDed.nkNorm
+module
+
+public import NatDed.nkNorm
+
+/-!
+# Algorithmic normalization for NK.
+-/
+
+@[expose] public section
+
 
 set_option linter.style.setOption false
 set_option linter.flexible false
@@ -24,6 +32,7 @@ open nkNorm.isNormal
 open nkNorm.graft
 open nkNorm.contract
 open nkNorm.oneStep
+open classical
 
 def graftFn {φ ψ} (ρ : nkprf φ) (π: nkprf ψ) : nkprf ψ :=
   match h: π with
@@ -74,7 +83,8 @@ def elimBotFn {σ : propform} : nkprf σ → nkprf σ
   | case α β χ μ ν => case α β (elimBotFn χ) (elimBotFn μ) (elimBotFn ν)
   termination_by prf => prfsize prf
   decreasing_by
-    all_goals (subst_vars; simp [prfsize]; try grind)
+    all_goals (subst_vars; simp [prfsize])
+    all_goals grind
 
 def elimNegFn {σ : propform} (φ : propform)  : nkprf σ → nkprf σ
   | ax α =>
@@ -113,7 +123,8 @@ def elimNegFn {σ : propform} (φ : propform)  : nkprf σ → nkprf σ
   | case α β χ μ ν => case α β (elimNegFn φ χ) (elimNegFn φ μ) (elimNegFn φ ν)
   termination_by prf => prfsize prf
   decreasing_by
-    all_goals (subst_vars; simp [prfsize]; try grind)
+    all_goals (subst_vars; simp [prfsize])
+    all_goals grind
 
 def elimAppFn {σ : propform} (φ ψ : propform) (υ : nkprf φ) : nkprf σ → nkprf σ
   | ax α =>
@@ -154,7 +165,8 @@ def elimAppFn {σ : propform} (φ ψ : propform) (υ : nkprf φ) : nkprf σ → 
   | case α β χ μ ν => case α β (elimAppFn φ ψ υ χ) (elimAppFn φ ψ υ μ) (elimAppFn φ ψ υ ν)
   termination_by prf => prfsize prf
   decreasing_by
-    all_goals (subst_vars; simp [prfsize]; try grind)
+    all_goals (subst_vars; simp [prfsize])
+    all_goals grind
 
 def elimFstFn {σ : propform} (φ ψ : propform) : nkprf σ → nkprf σ
   | ax α =>
@@ -195,7 +207,8 @@ def elimFstFn {σ : propform} (φ ψ : propform) : nkprf σ → nkprf σ
   | case α β χ μ ν => case α β (elimFstFn φ ψ χ) (elimFstFn φ ψ μ) (elimFstFn φ ψ ν)
   termination_by prf => prfsize prf
   decreasing_by
-    all_goals (subst_vars; simp [prfsize]; try grind)
+    all_goals (subst_vars; simp [prfsize])
+    all_goals grind
 
 def elimSndFn {σ : propform} (φ ψ : propform) : nkprf σ → nkprf σ
   | ax α =>
@@ -236,7 +249,8 @@ def elimSndFn {σ : propform} (φ ψ : propform) : nkprf σ → nkprf σ
   | case α β χ μ ν => case α β (elimSndFn φ ψ χ) (elimSndFn φ ψ μ) (elimSndFn φ ψ ν)
   termination_by prf => prfsize prf
   decreasing_by
-    all_goals (subst_vars; simp [prfsize]; try grind)
+    all_goals (subst_vars; simp [prfsize])
+    all_goals grind
 
 def elimCaseFn {σ : propform} (φ ψ : propform) (ρ υ : nkprf bot) : nkprf σ → nkprf σ
   | ax α =>
@@ -276,7 +290,8 @@ def elimCaseFn {σ : propform} (φ ψ : propform) (ρ υ : nkprf bot) : nkprf σ
                       (elimCaseFn φ ψ ρ υ μ) (elimCaseFn φ ψ ρ υ ν)
   termination_by prf => prfsize prf
   decreasing_by
-    all_goals (subst_vars; simp [prfsize]; try grind)
+    all_goals (subst_vars; simp [prfsize])
+    all_goals grind
 
 def contractFn {φ} (π: nkprf φ) : nkprf φ :=
   match h: π with
@@ -327,9 +342,9 @@ def stepOne {φ} (π : nkprf φ) : nkprf φ :=
 lemma graft_graftFn : ∀ ψ φ (ρ : nkprf ψ) (π ϖ : nkprf φ),
       graft ρ π ϖ ↔ ϖ = graftFn ρ π := by
   intro ψ φ ρ π ϖ; constructor <;> intro A
-  · induction A <;> simp [graftFn] <;> try grind
+  · induction A <;> simp [graftFn] <;> grind
   · subst_vars; induction π <;> simp [graftFn] <;>
-      try (constructor <;> try grind)
+      try (constructor <;> grind)
     · rename_i α; by_cases H : α = ψ
       · rw [H]; simp; constructor
       · simp [H]; constructor; grind
@@ -346,7 +361,7 @@ lemma elimBot_elimBotFn : ∀ σ (π π' : nkprf σ),
     · rename_i μ μ' F ih; simp [neg, elimBotFn, lrof, ih]
     · rename_i μ μ' F G H; simp [neg]
       unfold elimBotFn; simp [F];
-      split_ifs <;> simp [lrof] at * ; try grind
+      split_ifs <;> simp [lrof] at * ; grind
     · rename_i α β μ ν μ' ν' F Gμ Gν Hμ Hν
       rcases F with F | F
       · unfold elimBotFn; simp [F]; grind
@@ -375,7 +390,7 @@ lemma elimBot_elimBotFn : ∀ σ (π π' : nkprf σ),
       · rcases A with ⟨A1,A2,A3⟩;
         subst_vars
         cases ν <;> simp [elimBotFn] at * <;>
-          constructor <;> try simp [lrof] at *
+          constructor! <;> simp [lrof] at *
         all_goals try assumption
         · cases ihν; assumption
       · have B : ¬α = bot ∨ ¬β = bot ∨ ¬μ = ax (α.impl β) := by grind
@@ -387,9 +402,8 @@ lemma elimBot_elimBotFn : ∀ σ (π π' : nkprf σ),
         · cases μ <;> simp [lrof] at * <;> try grind
           all_goals
             (simp [elimBotFn] at * ; constructor <;>
-              try (simp [lrof])) <;> try grind
-    all_goals (simp [elimBotFn] at *; constructor <;>
-                  try (simp [lrof])) <;> try grind
+              try (simp [lrof])) <;> grind
+    all_goals (simp [elimBotFn] at *; constructor) <;> grind
 
 lemma elimNeg_elimNegFn : ∀ φ σ (π π' : nkprf σ),
   elimNeg φ π π' ↔ elimNegFn φ π = π' := by
@@ -403,7 +417,7 @@ lemma elimNeg_elimNegFn : ∀ φ σ (π π' : nkprf σ),
     · rename_i μ μ' F ih; simp [neg, elimNegFn, lrof, ih]
     · rename_i μ μ' F G H; simp [neg]
       unfold elimNegFn; simp [F];
-      split_ifs <;> simp [lrof] at * ; try grind
+      split_ifs <;> simp [lrof] at * ; grind
     · rename_i α β μ ν μ' ν' F Gμ Gν Hμ Hν
       rcases F with F | F
       · unfold elimNegFn; simp [F]; grind
@@ -444,9 +458,8 @@ lemma elimNeg_elimNegFn : ∀ φ σ (π π' : nkprf σ),
         · cases μ <;> simp [lrof] at * <;> try grind
           all_goals
             (simp [elimNegFn] at * ; constructor <;>
-              try (simp [lrof])) <;> try grind
-    all_goals (simp [elimNegFn] at *; constructor <;>
-                  try (simp [lrof])) <;> try grind
+              try (simp [lrof])) <;> grind
+    all_goals (simp [elimNegFn] at *; constructor) <;> grind
 
 lemma elimApp_elimAppFn : ∀ φ ψ υ σ (π π' : nkprf σ),
   elimApp φ ψ υ π π' ↔ elimAppFn φ ψ υ π = π' := by
@@ -460,7 +473,7 @@ lemma elimApp_elimAppFn : ∀ φ ψ υ σ (π π' : nkprf σ),
     · rename_i μ μ' F ih; simp [neg, elimAppFn, lrof, ih]
     · rename_i μ μ' F G H; simp [neg]
       unfold elimAppFn; simp [F];
-      split_ifs <;> simp [lrof] at * ; try grind
+      split_ifs <;> simp [lrof] at * ; grind
     · rename_i α β μ ν μ' ν' F Gμ Gν Hμ Hν
       rcases F with F | F
       · unfold elimAppFn; simp [F]; grind
@@ -501,9 +514,8 @@ lemma elimApp_elimAppFn : ∀ φ ψ υ σ (π π' : nkprf σ),
         · cases μ <;> simp [lrof] at * <;> try grind
           all_goals
             (simp [elimAppFn] at * ; constructor <;>
-              try (simp [lrof])) <;> try grind
-    all_goals (simp [elimAppFn] at *; constructor <;>
-                  try (simp [lrof])) <;> try grind
+              try (simp [lrof])) <;> grind
+    all_goals (simp [elimAppFn] at *; constructor) <;> grind
 
 lemma elimFst_elimFstFn : ∀ φ ψ σ (π π' : nkprf σ),
   elimFst φ ψ π π' ↔ elimFstFn φ ψ π = π' := by
@@ -517,7 +529,7 @@ lemma elimFst_elimFstFn : ∀ φ ψ σ (π π' : nkprf σ),
     · rename_i μ μ' F ih; simp [neg, elimFstFn, lrof, ih]
     · rename_i μ μ' F G H; simp [neg]
       unfold elimFstFn; simp [F];
-      split_ifs <;> simp [lrof, neg] at *; try grind
+      split_ifs <;> simp [lrof, neg] at *; grind
     · rename_i α β μ ν μ' ν' F Gμ Gν Hμ Hν
       rcases F with F | F
       · unfold elimFstFn; simp [F]; grind
@@ -558,9 +570,8 @@ lemma elimFst_elimFstFn : ∀ φ ψ σ (π π' : nkprf σ),
         · cases μ <;> simp [lrof] at * <;> try grind
           all_goals
             (simp [elimFstFn] at * ; constructor <;>
-              try (simp [lrof])) <;> try grind
-    all_goals (simp [elimFstFn] at *; constructor <;>
-                  try (simp [lrof])) <;> try grind
+              try (simp [lrof])) <;> grind
+    all_goals (simp [elimFstFn] at *; constructor) <;> grind
 
 lemma elimSnd_elimSndFn : ∀ φ ψ σ (π π' : nkprf σ),
   elimSnd φ ψ π π' ↔ elimSndFn φ ψ π = π' := by
@@ -574,7 +585,7 @@ lemma elimSnd_elimSndFn : ∀ φ ψ σ (π π' : nkprf σ),
     · rename_i μ μ' F ih; simp [neg, elimSndFn, lrof, ih]
     · rename_i μ μ' F G H; simp [neg]
       unfold elimSndFn; simp [F];
-      split_ifs <;> simp [lrof, neg] at *; try grind
+      split_ifs <;> simp [lrof, neg] at *; grind
     · rename_i α β μ ν μ' ν' F Gμ Gν Hμ Hν
       rcases F with F | F
       · unfold elimSndFn; simp [F]; grind
@@ -615,9 +626,8 @@ lemma elimSnd_elimSndFn : ∀ φ ψ σ (π π' : nkprf σ),
         · cases μ <;> simp [lrof] at * <;> try grind
           all_goals
             (simp [elimSndFn] at * ; constructor <;>
-              try (simp [lrof])) <;> try grind
-    all_goals (simp [elimSndFn] at *; constructor <;>
-                  try (simp [lrof])) <;> try grind
+              try (simp [lrof])) <;> grind
+    all_goals (simp [elimSndFn] at *; constructor) <;> grind
 
 lemma elimCase_elimCaseFn : ∀ φ ψ ρ υ σ (π π' : nkprf σ),
   elimCase φ ψ ρ υ π π' ↔ elimCaseFn φ ψ ρ υ π = π' := by
@@ -631,7 +641,7 @@ lemma elimCase_elimCaseFn : ∀ φ ψ ρ υ σ (π π' : nkprf σ),
     · rename_i μ μ' F ih; simp [neg, elimCaseFn, lrof, ih]
     · rename_i μ μ' F G H; simp [neg]
       unfold elimCaseFn; simp [F];
-      split_ifs <;> simp [lrof] at * ; try grind
+      split_ifs <;> simp [lrof] at * ; grind
     · rename_i α β μ ν μ' ν' F Gμ Gν Hμ Hν
       rcases F with F | F
       · unfold elimCaseFn; simp [F]; grind
@@ -672,9 +682,8 @@ lemma elimCase_elimCaseFn : ∀ φ ψ ρ υ σ (π π' : nkprf σ),
         · cases μ <;> simp [lrof] at * <;> try grind
           all_goals
             (simp [elimCaseFn] at * ; constructor <;>
-              try (simp [lrof])) <;> try grind
-    all_goals (simp [elimCaseFn] at *; constructor <;>
-                  try (simp [lrof])) <;> try grind
+              try (simp [lrof])) <;> grind
+    all_goals (simp [elimCaseFn] at *; constructor) <;> grind
 
 
 lemma contract_contractFn : ∀ φ (π: nkprf φ), isCut π →
@@ -847,32 +856,45 @@ theorem norm_concAss : ∀ φ (π : nkprf φ),
         apply oneStepConcAss; exact B
     grind
 
-def α : propform := letter 0
-def β : propform := letter 1
+def cNormalize {φ} (π : nkxprf φ) : nkprf φ := normalize (sanitize π)
 
-def μ : nkprf (impl α (impl β β)) :=
-  abs α (impl β β)
-    (abs β β
-      (app α β  (raa _
-                  (case α β (left α β (ax α))
-                        (app _ _ (ax (neg (impl α β))) (abs α β (ax β)))
-                        (app _ _ (ax (neg (impl α β))) (abs α β (ax β)))
-                  )
-                )
-                (ax α)
-      )
-    )
+theorem cnorm_normal : ∀ φ (π : nkxprf φ), isNormal (cNormalize π) := by
+  intro φ π; unfold cNormalize; apply norm_normal
 
-#eval normalize μ
+theorem cnorm_concAss : ∀ φ (π : nkxprf φ),
+  hypos (cNormalize π) ⊆ xHypos π ∧ conc (cNormalize π) = xConc π := by
+  intro φ π; unfold cNormalize; constructor
+  · apply subset_trans
+    apply (norm_concAss φ (sanitize π)).1
+    simp [sanitizeAssConc]
+  · rw [(norm_concAss φ (sanitize π)).2, (sanitizeAssConc φ π).2]
 
-#eval stepOne μ
-#eval stepOne (stepOne μ)
-#eval stepOne (stepOne (stepOne μ))
-#eval stepOne (stepOne (stepOne (stepOne μ)))
-#eval cutrank μ
-#eval cutrank (stepOne μ)
-#eval cutrank (stepOne (stepOne μ))
-#eval cutrank (stepOne (stepOne (stepOne μ)))
-#eval cutrank (stepOne (stepOne (stepOne (stepOne μ))))
+-- def α : propform := letter 0
+-- def β : propform := letter 1
+-- 
+-- def μ : nkprf (impl α (impl β β)) :=
+--   abs α (impl β β)
+--     (abs β β
+--       (app α β  (raa _
+--                   (case α β (left α β (ax α))
+--                         (app _ _ (ax (neg (impl α β))) (abs α β (ax β)))
+--                         (app _ _ (ax (neg (impl α β))) (abs α β (ax β)))
+--                   )
+--                 )
+--                 (ax α)
+--       )
+--     )
+-- 
+-- #eval normalize μ
+-- 
+-- #eval stepOne μ
+-- #eval stepOne (stepOne μ)
+-- #eval stepOne (stepOne (stepOne μ))
+-- #eval stepOne (stepOne (stepOne (stepOne μ)))
+-- #eval cutrank μ
+-- #eval cutrank (stepOne μ)
+-- #eval cutrank (stepOne (stepOne μ))
+-- #eval cutrank (stepOne (stepOne (stepOne μ)))
+-- #eval cutrank (stepOne (stepOne (stepOne (stepOne μ))))
 
 end nkNormAlg

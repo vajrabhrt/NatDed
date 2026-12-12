@@ -1,6 +1,13 @@
-import Mathlib
-import NatDed.nk
-import NatDed.Rank
+module
+
+public import NatDed.nk
+public import NatDed.Rank
+
+/-!
+# Normalization for NK.
+-/
+
+@[expose] public section
 
 set_option linter.style.setOption false
 set_option linter.flexible false
@@ -18,6 +25,7 @@ open nk
 open nk.propform
 open nk.nkprf
 open nk.proofrule
+open classical
 
 inductive isCut : {φ : propform} → nkprf φ → Prop where
 | appAbs : ∀ α β μ ν, isCut (app α β (abs α β μ) ν)
@@ -82,7 +90,7 @@ lemma isNormal_iff : ∀ φ (π : nkprf φ), isNormal π ↔ ∀ ψ ϖ, ⟨ψ, �
   intro φ π; constructor <;> intro H
   · induction H <;> intro ψ ϖ G <;> subst_vars <;>
       simp [subproofs] at G
-    · cases G; constructor; rfl
+    · cases G; constructor!; rfl
     · rcases G with (G | G); rcases G; apply isNormal.raaNorm
       rfl; assumption; assumption; grind
     · rcases G with (G | G); rcases G; apply isNormal.absNorm
@@ -107,7 +115,7 @@ lemma isNormal_iff : ∀ φ (π : nkprf φ), isNormal π ↔ ∀ ψ ϖ, ⟨ψ, �
 
 @[simp]
 lemma degwt_goodRank : ∀ φ (π : nkprf φ), goodRank (degwt π) := by
-  intro φ π; cases π <;> simp [goodRank, degwt] <;> split <;> try grind
+  intro φ π; cases π <;> simp [goodRank, degwt] <;> split <;> grind
 
 @[simp]
 lemma cutrank_goodRank : ∀ φ (π : nkprf φ), goodRank (cutrank π) := by
@@ -168,11 +176,7 @@ lemma cutrank_sp : ∀ φ ψ (π : nkprf φ) (μ : nkprf ψ),
       grind
 
 lemma degwt_le_cutrank : ∀ φ (π : nkprf φ), degwt π ≤ cutrank π := by
-  intro φ π; cases π <;> simp [cutrank]
-  all_goals first
-    | exact le_self_mul
-    | exact le_mul_self
-    | simp [degwt]
+  intro φ π; cases π <;> simp [cutrank, degwt]
 
 lemma deg_le_maxDeg : ∀ φ (π : nkprf φ), degree π ≤ maxDeg π := by
   intros; simp [degree, maxDeg];
@@ -547,19 +551,7 @@ lemma lrofGraft : ∀ φ ψ (ρ : nkprf φ) (π ϖ : nkprf ψ),
 lemma graftAssConc : ∀ φ ψ (ρ : nkprf φ) (π : nkprf ψ) ϖ, graft ρ π ϖ →
             hypos ϖ ⊆ (hypos π \ {φ}) ∪ hypos ρ ∧ conc ϖ = conc π := by
   intro φ ψ ρ π ϖ Hgraft; constructor
-  · induction Hgraft <;> simp_all [hypos] <;> try grind
-    · rename_i α μ μ' G H;
-      intro x F; by_cases E : x = neg α
-      · simp [E]
-      · rcases H F with D | D
-        · right; left; grind
-        · right; right; exact D
-    · rename_i α β μ μ' G H;
-      intro x F; by_cases E : x = α
-      · simp [E]
-      · rcases H F with D | D
-        · right; left; grind
-        · right; right; exact D
+  · induction Hgraft <;> simp_all [hypos] <;> grind
   · simp [conc]
 
 lemma degree_raaGraft : ∀ φ α (ρ : nkprf φ) μ μ',
@@ -568,7 +560,7 @@ lemma degree_raaGraft : ∀ φ α (ρ : nkprf φ) μ μ',
   cases α
   · simp [degree, degwt]
   · simp [degree, degwt]
-  · rename_i β γ; cases γ <;> try simp [degree, degwt]
+  · rename_i β γ; cases γ <;> simp [degree, degwt]
   · simp [degree, degwt]
   · simp [degree, degwt]
 
@@ -577,38 +569,38 @@ lemma degree_appGraft : ∀ d φ α β (ρ : nkprf φ) μ μ' ν ν',
   degree (app α β μ ν) < d → degree (app α β μ' ν') < d := by
   intro d φ α β ρ μ μ' ν ν' Hsz Hgraftμ Hgraftν
   cases Hgraftμ <;> simp_all [degree, degwt,sz]
-  split <;> try grind
+  split <;> grind
 
 lemma degree_fstGraft : ∀ d φ α β (ρ : nkprf φ) μ μ',
   sz φ + 2 ≤ d → graft ρ μ μ' →
   degree (fst α β μ) < d →  degree (fst α β μ') < d := by
   intro d φ α β ρ μ μ' Hsz Hgraft
   cases Hgraft <;> simp_all [degree, degwt, sz]
-  split <;> try grind
+  split <;> grind
 
 lemma degree_sndGraft : ∀ d φ α β (ρ : nkprf φ) μ μ',
   sz φ + 2 ≤ d → graft ρ μ μ' →
   degree (snd α β μ) < d →  degree (snd α β μ') < d := by
   intro d φ α β ρ μ μ' Hsz Hgraft
   cases Hgraft <;> simp_all [degree, degwt, sz]
-  split <;> try grind
+  split <;> grind
 
 lemma degree_caseGraft : ∀ d φ α β (ρ : nkprf φ) χ χ' μ μ' ν ν',
   sz φ + 2 ≤ d → graft ρ χ χ' → graft ρ μ μ' → graft ρ ν ν' →
   degree (case α β χ μ ν) < d →  degree (case α β χ' μ' ν') < d := by
   intro d φ α β ρ χ χ' μ μ' ν ν' Hsz Hgraftχ Hgraftμ Hgraftν
   cases Hgraftχ <;> simp_all [degree, degwt, sz]
-  split <;> try grind
+  split <;> grind
 
 lemma graftCutRank : ∀ d φ ψ (ρ : nkprf φ) (π ϖ : nkprf ψ), graft ρ π ϖ →
           maxDeg ρ < d → maxDeg π < d → sz φ + 2 ≤ d → maxDeg ϖ < d := by
   intro d φ ψ ρ π ϖ Hgraft H1 H2 H3
   induction Hgraft <;> clear ψ π ϖ <;>
-    try simp_all [maxDeg, cutrank] <;> try grind
+    simp_all [maxDeg, cutrank]; try grind
   · rename_i α μ μ' Hgraft ih
     simp [pairAdd_fst] at H2; simp [pairAdd_fst]
     apply degree_raaGraft (α := α) at Hgraft
-    simp [degree] at *; try grind
+    simp [degree] at *; grind
   · rename_i α β μ μ' ν ν' Hgraftμ Hgraftν ihμ ihν
     simp [pairAdd_fst] at H2; simp [pairAdd_fst]
     simp [ihμ H2.1, ihν H2.2.1]
@@ -645,7 +637,7 @@ lemma elimBotConc : ∀ σ (π π': nkprf σ), elimBot π π' →
 lemma elimBotAss : ∀ σ (π π' : nkprf σ), elimBot π π' →
   hypos π' ⊆ hypos π \ {neg bot} := by
   intro σ π π' Helim; induction Helim <;> simp [hypos] <;>
-    simp [neg] at * <;> try grind
+    simp [neg] at * <;> grind
 
 lemma elimBotCutRank : ∀ σ (π π' : nkprf σ), elimBot π π' →
   maxDeg π < 2 → maxDeg π' < 2 := by
@@ -655,12 +647,12 @@ lemma elimBotCutRank : ∀ σ (π π' : nkprf σ), elimBot π π' →
   · simp [maxDeg, cutrank, degwt]
   · rename_i α μ μ' G ih; simp [maxDeg, cutrank] at *
     cases α <;> simp [degwt, pairAdd_fst] at * <;> try grind
-    · rename_i β γ; cases γ <;> try grind
+    · rename_i β γ; cases γ <;>  grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [degwt, G, pairAdd_fst] at *
   · rename_i μ μ' G H ih; simp [maxDeg, cutrank] at *
-    cases H <;> simp [degwt, pairAdd_fst] at * <;> try grind
+    cases H <;> simp [degwt, pairAdd_fst] at * <;> grind
   · rename_i α β μ ν μ' ν' F G H ihμ ihν;
     simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ihμ Hdegπ.1, ihν Hdegπ.2.1]
@@ -669,17 +661,17 @@ lemma elimBotCutRank : ∀ σ (π π' : nkprf σ), elimBot π π' →
   · simp [maxDeg, cutrank, pairAdd_fst] at *; grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at *;  try grind
+    cases G <;> simp [degwt] at *; grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at *; try grind
+    cases G <;> simp [degwt] at *; grind
   · simp [maxDeg, cutrank] at *; grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i α β χ μ ν χ' μ' ν' F G H ihχ ihμ ihν
     simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *
     simp [ihχ Hdegπ.1, ihμ Hdegπ.2.1, ihν Hdegπ.2.2.1]
-    cases F <;> simp [degwt] at * <;> try grind
+    cases F <;> simp [degwt] at * <;> grind
 
 lemma lrofelimNeg : ∀ φ σ (π π' : nkprf σ), elimNeg φ π π' →
   lrof π' = lrof π ∨
@@ -694,11 +686,7 @@ lemma elimNegAss : ∀ φ σ (π π' : nkprf σ), elimNeg φ π π' →
     hypos π' ⊆ (hypos π \ {neg (neg φ)}) ∪ {φ} := by
   intro φ σ π π' Helim
   induction Helim <;> simp [hypos] <;> simp [neg] at *
-      <;> try grind
-  · rename_i α μ μ' G ih; intro x F; apply ih at F
-    simp at *; grind
-  · rename_i α β μ μ' ν ih; intro x F; apply ih at F;
-    simp at *; grind
+      <;> grind
 
 lemma elimNegCutRank : ∀ d φ σ (π π' : nkprf σ), elimNeg φ π π' →
   maxDeg π < d → sz (φ.impl bot) < d → maxDeg π' < d := by
@@ -708,7 +696,7 @@ lemma elimNegCutRank : ∀ d φ σ (π π' : nkprf σ), elimNeg φ π π' →
   · simp [maxDeg, cutrank, degwt]; grind
   · rename_i α μ μ' G ih; simp [maxDeg, cutrank] at *
     cases α <;> simp [degwt, pairAdd_fst] at * <;> try grind
-    · rename_i β γ; cases γ <;> try grind
+    · rename_i β γ; cases γ <;> grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [degwt, G, pairAdd_fst] at *; grind
@@ -723,17 +711,17 @@ lemma elimNegCutRank : ∀ d φ σ (π π' : nkprf σ), elimNeg φ π π' →
   · simp [maxDeg, cutrank, pairAdd_fst] at *; grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at * <;> try grind
+    cases G <;> simp [degwt] at * <;> grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at * <;> try grind
+    cases G <;> simp [degwt] at * <;> grind
   · simp [maxDeg, cutrank] at *; grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i α β χ μ ν χ' μ' ν' F G H ihχ ihμ ihν
     simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *
     simp [ihχ Hdegπ.1, ihμ Hdegπ.2.1, ihν Hdegπ.2.2.1]
-    cases F <;> simp [degwt] at * <;> try grind
+    cases F <;> simp [degwt] at * <;> grind
 
 lemma lrofelimApp : ∀ φ ψ υ σ (π π' : nkprf σ), elimApp φ ψ υ π π' →
   lrof π' = lrof π ∨
@@ -768,7 +756,7 @@ lemma elimAppCutRank : ∀ d φ ψ υ σ (π π' : nkprf σ), elimApp φ ψ υ �
   · simp [maxDeg, cutrank, degwt]; grind
   · rename_i α μ μ' G ih; simp [maxDeg, cutrank] at *
     cases α <;> simp [degwt, pairAdd_fst] at * <;> try grind
-    · rename_i β γ; cases γ <;> try grind
+    · rename_i β γ; cases γ <;> grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [degwt, G, pairAdd_fst] at *; grind
@@ -783,17 +771,17 @@ lemma elimAppCutRank : ∀ d φ ψ υ σ (π π' : nkprf σ), elimApp φ ψ υ �
   · simp [maxDeg, cutrank, pairAdd_fst] at *; grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at * <;> try grind
+    cases G <;> simp [degwt] at * <;> grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at * <;> try grind
+    cases G <;> simp [degwt] at * <;> grind
   · simp [maxDeg, cutrank] at *; grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i α β χ μ ν χ' μ' ν' F G H ihχ ihμ ihν
     simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *
     simp [ihχ Hdegπ.1, ihμ Hdegπ.2.1, ihν Hdegπ.2.2.1]
-    cases F <;> simp [degwt] at * <;> try grind
+    cases F <;> simp [degwt] at * <;> grind
 
 lemma lrofelimFst : ∀ φ ψ σ (π π' : nkprf σ), elimFst φ ψ π π' →
   lrof π' = lrof π ∨
@@ -808,11 +796,7 @@ lemma elimFstAss : ∀ φ ψ σ (π π' : nkprf σ), elimFst φ ψ π π' →
     hypos π' ⊆ (hypos π \ {neg (φ.conj ψ)}) ∪ {neg φ} := by
   intro φ ψ σ π π' Helim
   induction Helim <;> simp [hypos] <;> simp [neg] at *
-      <;> try grind
-  · rename_i α μ ih; intro x F; apply ih at F;
-    simp at *; grind
-  · rename_i α β μ ih; intro x F; apply ih at F;
-    simp at *; grind
+      <;> grind
 
 lemma elimFstCutRank : ∀ d φ ψ σ (π π' : nkprf σ), elimFst φ ψ π π' →
   maxDeg π < d → sz (φ.conj ψ) < d → maxDeg π' < d := by
@@ -822,7 +806,7 @@ lemma elimFstCutRank : ∀ d φ ψ σ (π π' : nkprf σ), elimFst φ ψ π π' 
   · simp [maxDeg, cutrank, degwt]; grind
   · rename_i α μ μ' G ih; simp [maxDeg, cutrank] at *
     cases α <;> simp [degwt, pairAdd_fst] at * <;> try grind
-    · rename_i β γ; cases γ <;> try grind
+    · rename_i β γ; cases γ <;> grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [degwt, G, pairAdd_fst] at *; grind
@@ -837,17 +821,17 @@ lemma elimFstCutRank : ∀ d φ ψ σ (π π' : nkprf σ), elimFst φ ψ π π' 
   · simp [maxDeg, cutrank, pairAdd_fst] at *; grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at * <;> try grind
+    cases G <;> simp [degwt] at * <;> grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at * <;> try grind
+    cases G <;> simp [degwt] at * <;> grind
   · simp [maxDeg, cutrank] at *; grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i α β χ μ ν χ' μ' ν' F G H ihχ ihμ ihν
     simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *
     simp [ihχ Hdegπ.1, ihμ Hdegπ.2.1, ihν Hdegπ.2.2.1]
-    cases F <;> simp [degwt] at * <;> try grind
+    cases F <;> simp [degwt] at * <;> grind
 
 lemma lrofelimSnd : ∀ φ ψ σ (π π' : nkprf σ), elimSnd φ ψ π π' →
   lrof π' = lrof π ∨
@@ -862,11 +846,7 @@ lemma elimSndAss : ∀ φ ψ σ (π π' : nkprf σ), elimSnd φ ψ π π' →
     hypos π' ⊆ (hypos π \ {neg (φ.conj ψ)}) ∪ {neg ψ} := by
   intro φ ψ σ π π' Helim
   induction Helim <;> simp [hypos] <;> simp [neg] at *
-      <;> try grind
-  · rename_i α μ ih; intro x F; apply ih at F;
-    simp at *; grind
-  · rename_i α β μ ih; intro x F; apply ih at F;
-    simp at *; grind
+      <;> grind
 
 lemma elimSndCutRank : ∀ d φ ψ σ (π π' : nkprf σ), elimSnd φ ψ π π' →
   maxDeg π < d → sz (φ.conj ψ) < d → maxDeg π' < d := by
@@ -876,7 +856,7 @@ lemma elimSndCutRank : ∀ d φ ψ σ (π π' : nkprf σ), elimSnd φ ψ π π' 
   · simp [maxDeg, cutrank, degwt]; grind
   · rename_i α μ μ' G ih; simp [maxDeg, cutrank] at *
     cases α <;> simp [degwt, pairAdd_fst] at * <;> try grind
-    · rename_i β γ; cases γ <;> try grind
+    · rename_i β γ; cases γ <;> grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [degwt, G, pairAdd_fst] at *; grind
@@ -891,17 +871,17 @@ lemma elimSndCutRank : ∀ d φ ψ σ (π π' : nkprf σ), elimSnd φ ψ π π' 
   · simp [maxDeg, cutrank, pairAdd_fst] at *; grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at * <;> try grind
+    cases G <;> simp [degwt] at * <;> grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at * <;> try grind
+    cases G <;> simp [degwt] at * <;> grind
   · simp [maxDeg, cutrank] at *; grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i α β χ μ ν χ' μ' ν' F G H ihχ ihμ ihν
     simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *
     simp [ihχ Hdegπ.1, ihμ Hdegπ.2.1, ihν Hdegπ.2.2.1]
-    cases F <;> simp [degwt] at * <;> try grind
+    cases F <;> simp [degwt] at * <;> grind
 
 lemma lrofelimCase : ∀ φ ψ ρ υ σ (π π' : nkprf σ), elimCase φ ψ ρ υ π π' →
   lrof π' = lrof π ∨
@@ -919,9 +899,9 @@ lemma elimCaseAss : ∀ φ ψ ρ υ σ (π π' : nkprf σ), elimCase φ ψ ρ υ
   induction Helim <;> simp [hypos] <;> try grind
   rename_i α β χ μ ν χ' μ' ν' A B C ihχ ihμ ihν
   constructor; constructor
-  · intro x hx; apply ihχ at hx; try grind
-  · intro x hx; apply ihμ at hx; try grind
-  · intro x hx; apply ihν at hx; try grind
+  · intro x hx; apply ihχ at hx; grind
+  · intro x hx; apply ihμ at hx; grind
+  · intro x hx; apply ihν at hx; grind
 
 lemma elimCaseCutRank : ∀ d φ ψ ρ υ σ (π π' : nkprf σ),
   elimCase φ ψ ρ υ π π' → maxDeg ρ < d →
@@ -933,7 +913,7 @@ lemma elimCaseCutRank : ∀ d φ ψ ρ υ σ (π π' : nkprf σ),
   · simp [maxDeg, cutrank, degwt]; grind
   · rename_i α μ μ' G ih; simp [maxDeg, cutrank] at *
     cases α <;> simp [degwt, pairAdd_fst] at * <;> try grind
-    · rename_i β γ; cases γ <;> try grind
+    · rename_i β γ; cases γ <;> grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [degwt, G, pairAdd_fst] at *; grind
@@ -948,17 +928,17 @@ lemma elimCaseCutRank : ∀ d φ ψ ρ υ σ (π π' : nkprf σ),
   · simp [maxDeg, cutrank, pairAdd_fst] at *; grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at * <;> try grind
+    cases G <;> simp [degwt] at * <;> grind
   · rename_i α β μ μ' G ih; simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *; simp [ih Hdegπ.1]
-    cases G <;> simp [degwt] at * <;> try grind
+    cases G <;> simp [degwt] at * <;> grind
   · simp [maxDeg, cutrank] at *; grind
   · simp [maxDeg, cutrank] at *; grind
   · rename_i α β χ μ ν χ' μ' ν' F G H ihχ ihμ ihν
     simp [maxDeg, cutrank] at *
     simp [pairAdd_fst] at *
     simp [ihχ Hdegπ.1, ihμ Hdegπ.2.1, ihν Hdegπ.2.2.1]
-    cases F <;> simp [degwt] at * <;> try grind
+    cases F <;> simp [degwt] at * <;> grind
 
 lemma contractAssConc : ∀ φ (π ϖ : nkprf φ),
   contract π ϖ → hypos ϖ ⊆ hypos π ∧ conc ϖ = conc π := by
@@ -973,15 +953,15 @@ lemma contractAssConc : ∀ φ (π ϖ : nkprf φ),
       rcases Hgraft.1 hx with h|h <;> simp_all
     · rename_i μ μ' G; apply elimBotAss; exact G
     · rename_i α μ μ' G;
-      intro x F; apply elimNegAss α bot μ μ' at F <;> try grind
+      intro x F; apply elimNegAss α bot μ μ' at F <;> grind
     · rename_i α β μ ν μ' G;
-      intro x F; apply elimAppAss α β ν _ μ at F <;> try grind
+      intro x F; apply elimAppAss α β ν _ μ at F <;> grind
     · rename_i α β μ μ' G;
-      intro x F; apply elimFstAss α β _ μ at F <;> try grind
+      intro x F; apply elimFstAss α β _ μ at F <;> grind
     · rename_i α β μ μ' G;
-      intro x F; apply elimSndAss α β _ μ at F <;> try grind
+      intro x F; apply elimSndAss α β _ μ at F <;> grind
     · rename_i α β χ μ ν χ' G;
-      intro x F; apply elimCaseAss α β μ ν _ χ at F <;> try grind
+      intro x F; apply elimCaseAss α β μ ν _ χ at F <;> grind
   · simp [conc]
 
 lemma oneStepConcAss : ∀ φ (π π' : nkprf φ),
@@ -1220,7 +1200,7 @@ lemma fstCritCutRank : ∀ α β π ϖ μ,
       apply lt_of_lt_of_le'
       · exact B
       · apply maxDeg_sp; simp [subproofs];
-        all_goals first
+        first
         | left; right; simp [self_sp]
         | right; simp [self_sp]
     )
@@ -1240,7 +1220,7 @@ lemma sndCritCutRank : ∀ α β π ϖ μ,
       apply lt_of_lt_of_le'
       · exact B
       · apply maxDeg_sp; simp [subproofs];
-        all_goals first
+        first
         | left; right; simp [self_sp]
         | right; simp [self_sp]
     )
@@ -1278,21 +1258,21 @@ lemma raaStepCutRank : ∀ α π μ μ', π = raa α μ →
   }
   simp [maxDeg, cutrank] at *; cases α
   · simp [degwt, pairAdd_fst] at *
-    · rw [←pairAdd_left_monotone_strict]
-      assumption; apply cutrank_goodRank; simp [E]
-  · simp [degwt]; rw [←pairAdd_left_monotone_strict];
-    assumption; apply cutrank_goodRank; simp
+    · rwa [←pairAdd_left_monotone_strict]
+      apply cutrank_goodRank
+  · simp [degwt]; rwa [←pairAdd_left_monotone_strict];
+    apply cutrank_goodRank; simp
   · rename_i β γ; cases γ
-    · simp [degwt] at *; rw [←pairAdd_left_monotone_strict];
-      assumption; apply cutrank_goodRank
+    · simp [degwt] at *; rwa [←pairAdd_left_monotone_strict];
+      apply cutrank_goodRank
       simp [pairAdd_fst] at E; simp [E]
     all_goals (
-      simp [degwt]; rw [←pairAdd_left_monotone_strict];
-      assumption; apply cutrank_goodRank; simp
+      simp [degwt]; rwa [←pairAdd_left_monotone_strict];
+      apply cutrank_goodRank; simp
     )
   all_goals (
-    simp [degwt]; rw [←pairAdd_left_monotone_strict];
-    assumption; apply cutrank_goodRank; simp
+    simp [degwt]; rwa [←pairAdd_left_monotone_strict];
+    apply cutrank_goodRank; simp
   )
 
 lemma absStepCutRank : ∀ α β π μ μ', π = abs α β μ →
@@ -1317,13 +1297,13 @@ lemma app1StepCutRank : ∀ α β π μ μ' ν, π = app _ _ μ ν →
     simp [maxDeg,cutrank] at A2; rw [←A2] at A1; assumption
   }
   have A6 : cutrank μ' * cutrank ν < cutrank μ * cutrank ν := by
-    rw [←pairAdd_lt_left_preserved]; assumption; grind; grind
+    rwa [←pairAdd_lt_left_preserved]; grind; grind
   have A7 : degwt (app α β μ' ν) ≤ degwt (app α β μ ν) ∨
             (degwt (app α β μ' ν)).1 < (cutrank μ).1 := by {
     rcases A5 with A5 | A5 | A5
     · right; have B : conc μ' = conc μ := by apply oneStepConcAss at A3; simp [A3]
       rw [←B] at A5; apply lt_of_lt_of_le (b := degree μ)
-      · cases μ' <;> simp [degwt] <;> simp [conc,sz] at A5 <;> try grind
+      · cases μ' <;> simp [degwt] <;> simp [conc,sz] at A5 <;> grind
       · apply rank_le_proj; apply degwt_le_cutrank
     · left; cases μ <;>
         cases μ' <;> simp [lrof] at A5 <;> simp [degwt]
@@ -1340,7 +1320,7 @@ lemma app1StepCutRank : ∀ α β π μ μ' ν, π = app _ _ μ ν →
                               apply pairAdd_right_monotone; assumption
       _ < cutrank μ * cutrank ν * degwt (app α β μ ν) := by
                               rw [←pairAdd_left_monotone_strict];
-                              rw [←pairAdd_left_monotone_strict]; assumption
+                              rwa [←pairAdd_left_monotone_strict];
                               apply cutrank_goodRank; grind;
                               apply goodRank_pairAdd <;> apply cutrank_goodRank
                               simp [pairAdd_fst]; grind
@@ -1348,7 +1328,7 @@ lemma app1StepCutRank : ∀ α β π μ μ' ν, π = app _ _ μ ν →
       cutrank μ' * cutrank ν * degwt (app α β μ' ν) <
       cutrank μ * cutrank ν * degwt (app α β μ' ν) := by
                             rw [mul_assoc, mul_assoc]
-                            rw [←pairAdd_left_monotone_strict]; assumption
+                            rwa [←pairAdd_left_monotone_strict];
                             apply cutrank_goodRank; simp [pairAdd_fst]; grind
       _ ≤ cutrank μ * cutrank ν := by apply pairAdd_right_smallerd;
                                       simp [pairAdd_fst]; grind; grind
@@ -1374,8 +1354,8 @@ lemma app2StepCutRank : ∀ α β π μ ν ν',
     cutrank μ * cutrank ν' * degwt (app α β μ ν') <
     cutrank μ * cutrank ν * degwt (app α β μ ν') := by
       rw [← pairAdd_left_monotone_strict];
-      rw [← pairAdd_right_monotone_strict]; assumption
-      apply cutrank_goodRank; assumption
+      rwa [← pairAdd_right_monotone_strict];
+      apply cutrank_goodRank;
       apply goodRank_pairAdd <;> apply cutrank_goodRank
       simp_all [pairAdd_fst]
 
@@ -1387,7 +1367,7 @@ lemma pair1StepCutRank : ∀ α β π μ μ' ν,
   have Hν : (cutrank ν).1 < (cutrank μ).1 := by {
     simp [maxDeg,cutrank, pairAdd_fst] at A1; grind
   }
-  simp [cutrank]; rw [←pairAdd_left_monotone_strict]; assumption
+  simp [cutrank]; rwa [←pairAdd_left_monotone_strict];
   apply cutrank_goodRank; grind
 
 lemma pair2StepCutRank : ∀ α β π μ ν ν',
@@ -1398,8 +1378,8 @@ lemma pair2StepCutRank : ∀ α β π μ ν ν',
   have Hμ : (cutrank μ).1 ≤ (cutrank ν).1 := by {
     simp [maxDeg,cutrank, pairAdd_fst] at A1; grind
   }
-  simp [cutrank]; rw [←pairAdd_right_monotone_strict]; assumption
-  apply cutrank_goodRank; grind
+  simp [cutrank]; rwa [←pairAdd_right_monotone_strict];
+  apply cutrank_goodRank
 
 lemma fstStepCutRank : ∀ α β π μ μ', π = fst α β μ →
   maxDeg μ = maxDeg π → oneStep _ μ μ' →
@@ -1416,7 +1396,7 @@ lemma fstStepCutRank : ∀ α β π μ μ', π = fst α β μ →
     rcases A6 with A6 | A6 | A6
     · right; have B : conc μ' = conc μ := by apply oneStepConcAss at A2; simp [A2]
       rw [←B] at A6; apply lt_of_lt_of_le (b := degree μ)
-      · cases μ' <;> simp [degwt] <;> simp [conc,sz] at A6 <;> try grind
+      · cases μ' <;> simp [degwt] <;> simp [conc,sz] at A6 <;> grind
       · apply rank_le_proj; apply degwt_le_cutrank
     · left; cases μ <;>
         cases μ' <;> simp [lrof] at A6 <;> simp [degwt]
@@ -1432,12 +1412,12 @@ lemma fstStepCutRank : ∀ α β π μ μ', π = fst α β μ →
       ≤ cutrank μ' * degwt (fst α β μ) := by
                               apply pairAdd_right_monotone; assumption
       _ < cutrank μ * degwt (fst α β μ) := by
-                              rw [←pairAdd_left_monotone_strict]; assumption
-                              apply cutrank_goodRank; grind;
+                              rwa [←pairAdd_left_monotone_strict];
+                              apply cutrank_goodRank
   · calc
       cutrank μ' * degwt (fst α β μ') <
       cutrank μ * degwt (fst α β μ') := by
-                            rw [←pairAdd_left_monotone_strict]; assumption
+                            rwa [←pairAdd_left_monotone_strict]
                             apply cutrank_goodRank; grind
       _ ≤ cutrank μ := by apply pairAdd_right_smallerd <;> grind
       _ ≤ cutrank μ * degwt (fst α β μ) := by apply le_self_mul
@@ -1457,7 +1437,7 @@ lemma sndStepCutRank : ∀ α β π μ μ', π = snd α β μ →
     rcases A6 with A6 | A6 | A6
     · right; have B : conc μ' = conc μ := by apply oneStepConcAss at A2; simp [A2]
       rw [←B] at A6; apply lt_of_lt_of_le (b := degree μ)
-      · cases μ' <;> simp [degwt] <;> simp [conc,sz] at A6 <;> try grind
+      · cases μ' <;> simp [degwt] <;> simp [conc,sz] at A6 <;> grind
       · apply rank_le_proj; apply degwt_le_cutrank
     · left; cases μ <;>
         cases μ' <;> simp [lrof] at A6 <;> simp [degwt]
@@ -1473,12 +1453,12 @@ lemma sndStepCutRank : ∀ α β π μ μ', π = snd α β μ →
       ≤ cutrank μ' * degwt (snd α β μ) := by
                               apply pairAdd_right_monotone; assumption
       _ < cutrank μ * degwt (snd α β μ) := by
-                              rw [←pairAdd_left_monotone_strict]; assumption
-                              apply cutrank_goodRank; grind;
+                              rwa [←pairAdd_left_monotone_strict];
+                              apply cutrank_goodRank
   · calc
       cutrank μ' * degwt (snd α β μ') <
       cutrank μ * degwt (snd α β μ') := by
-                            rw [←pairAdd_left_monotone_strict]; assumption
+                            rwa [←pairAdd_left_monotone_strict];
                             apply cutrank_goodRank; grind
       _ ≤ cutrank μ := by apply pairAdd_right_smallerd <;> grind
       _ ≤ cutrank μ * degwt (snd α β μ) := by apply le_self_mul
@@ -1518,15 +1498,15 @@ lemma case1StepCutRank : ∀ α β π χ χ' μ ν, π = case α β χ μ ν →
   }
   have A7 : cutrank χ' * cutrank μ * cutrank ν <
               cutrank χ * cutrank μ * cutrank ν  := by
-    rw [mul_assoc, mul_assoc, ←pairAdd_lt_left_preserved]
-    assumption; grind; rw [←A3] at A1; rw [←A3] at A2;
+    rwa [mul_assoc, mul_assoc, ←pairAdd_lt_left_preserved]
+    grind; rw [←A3] at A1; rw [←A3] at A2;
     simp [maxDeg] at *; grind
   have A8 : degwt (case α β χ' μ ν) ≤ degwt (case α β χ μ ν) ∨
             (degwt (case α β χ' μ ν)).1 < (cutrank χ).1 := by {
     rcases A6 with A6 | A6 | A6
     · right; have B : conc χ' = conc χ := by apply oneStepConcAss at A4; simp [A4]
       rw [←B] at A6; apply lt_of_lt_of_le (b := degree χ)
-      · cases χ' <;> simp [degwt] <;> simp [conc,sz] at A6 <;> try grind
+      · cases χ' <;> simp [degwt] <;> simp [conc,sz] at A6 <;> grind
       · apply rank_le_proj; apply degwt_le_cutrank
     · left; cases χ <;>
         cases χ' <;> simp [lrof] at A6 <;> simp [degwt]
@@ -1541,7 +1521,7 @@ lemma case1StepCutRank : ∀ α β π χ χ' μ ν, π = case α β χ μ ν →
       ≤ cutrank χ' * cutrank μ * cutrank ν * degwt (case α β χ μ ν) := by
                               apply pairAdd_right_monotone; assumption
       _ < cutrank χ * cutrank μ * cutrank ν * degwt (case α β χ μ ν) := by
-                              rw [←pairAdd_left_monotone_strict]; assumption
+                              rwa [←pairAdd_left_monotone_strict]
                               apply goodRank_pairAdd; apply goodRank_pairAdd;
                               apply cutrank_goodRank; apply cutrank_goodRank
                               apply cutrank_goodRank
@@ -1550,7 +1530,7 @@ lemma case1StepCutRank : ∀ α β π χ χ' μ ν, π = case α β χ μ ν →
       cutrank χ' * cutrank μ * cutrank ν * degwt (case α β χ' μ ν)
       < cutrank χ * cutrank μ * cutrank ν * degwt (case α β χ' μ ν) := by
                               rw [mul_assoc, mul_assoc, mul_assoc, mul_assoc]
-                              rw [←pairAdd_left_monotone_strict]; assumption
+                              rwa [←pairAdd_left_monotone_strict]
                               apply cutrank_goodRank
                               simp [pairAdd_fst]; grind
       _ ≤ cutrank χ * cutrank μ * cutrank ν := by
@@ -1569,7 +1549,7 @@ lemma case2StepCutRank : ∀ α β π χ μ μ' ν,
     by_cases (cutrank χ).1 ≤ (cutrank μ).1 <;> try assumption
     rw [A2]; simp [pairAdd_fst]
   }
-  have B : (cutrank ν).1 < (cutrank μ).1 := by rw [←A2] at A1; assumption
+  have B : (cutrank ν).1 < (cutrank μ).1 := by rwa [←A2] at A1
   have C1 : degwt (case α β χ μ ν) = degwt (case α β χ μ' ν) := by
                                       cases χ <;> simp [degwt]
   have C2 : (degwt (case α β χ μ ν)).1 ≤ (cutrank μ).1 := by
@@ -1580,8 +1560,8 @@ lemma case2StepCutRank : ∀ α β π χ μ μ' ν,
     cutrank χ * cutrank μ * cutrank ν * degwt (case α β χ μ' ν) := by
       rw [← pairAdd_left_monotone_strict];
       rw [← pairAdd_left_monotone_strict];
-      rw [← pairAdd_right_monotone_strict]; assumption
-      apply cutrank_goodRank; assumption
+      rwa [← pairAdd_right_monotone_strict]
+      apply cutrank_goodRank
       apply goodRank_pairAdd <;> apply cutrank_goodRank
       simp_all [pairAdd_fst]; grind
       apply goodRank_pairAdd; apply goodRank_pairAdd
@@ -1613,7 +1593,7 @@ lemma case3StepCutRank : ∀ α β π χ μ ν ν',
     cutrank χ * cutrank μ * cutrank ν' * degwt (case α β χ μ ν') <
     cutrank χ * cutrank μ * cutrank ν * degwt (case α β χ μ ν') := by
       rw [← pairAdd_left_monotone_strict];
-      rw [← pairAdd_right_monotone_strict]; assumption
+      rwa [← pairAdd_right_monotone_strict]
       apply cutrank_goodRank; simp [pairAdd_fst] at *; grind
       apply goodRank_pairAdd; apply goodRank_pairAdd
       apply cutrank_goodRank; apply cutrank_goodRank
@@ -1695,10 +1675,10 @@ lemma elimBotExists : ∀ σ (π : nkprf σ), ∃ π', elimBot π π' := by
           clear B; rename_i μ
           have B : ∃ μ', elimBot μ μ' := by apply ihn; simp [prfsize] at *; grind
           rcases B with ⟨μ', B⟩
-          exists μ'; apply elimBot.app_axraa_eb; try grind
+          exists μ'; apply elimBot.app_axraa_eb; grind
         · have C : ∃ ν', elimBot ν ν' := by apply ihn; simp [prfsize] at *; grind
           rcases C with ⟨ν', C⟩
-          exists ν'; apply elimBot.app_ax_eb <;> try grind
+          exists ν'; apply elimBot.app_ax_eb <;> grind
       · have B : ∃ μ', elimBot μ μ' := by apply ihn; simp [prfsize] at *; grind
         rcases B with ⟨μ', B⟩
         have C : ∃ ν', elimBot ν ν' := by apply ihn; simp [prfsize] at *; grind
@@ -1773,7 +1753,7 @@ lemma elimNegExists : ∀ φ σ (π : nkprf σ), ∃ π', elimNeg φ π π' := b
           clear B; rename_i μ
           have B : ∃ μ', elimNeg φ μ μ' := by apply ihn; simp [prfsize] at *; grind
           rcases B with ⟨μ', B⟩
-          exists μ'; apply elimNeg.app_axraa_en; try grind
+          exists μ'; apply elimNeg.app_axraa_en; grind
         · have C : ∃ ν', elimNeg φ ν ν' := by apply ihn; simp [prfsize] at *; grind
           rcases C with ⟨ν', C⟩
           exists (app _ _ ν' (ax φ));
@@ -1853,11 +1833,11 @@ lemma elimAppExists : ∀ φ ψ υ σ (π : nkprf σ), ∃ π', elimApp φ ψ υ
           clear B; rename_i μ
           have B : ∃ μ', elimApp φ ψ υ μ μ' := by apply ihn; simp [prfsize] at *; grind
           rcases B with ⟨μ', B⟩
-          exists μ'; apply elimApp.app_axraa_ea; try grind
+          exists μ'; apply elimApp.app_axraa_ea; grind
         · have C : ∃ ν', elimApp φ ψ υ ν ν' := by apply ihn; simp [prfsize] at *; grind
           rcases C with ⟨ν', C⟩
           exists (app _ _ (ax (neg ψ)) (app _ _ ν' υ));
-          apply elimApp.app_ax_ea <;> try grind
+          apply elimApp.app_ax_ea <;> grind
       · have B : ∃ μ', elimApp φ ψ υ μ μ' := by apply ihn; simp [prfsize] at *; grind
         rcases B with ⟨μ', B⟩
         have C : ∃ ν', elimApp φ ψ υ ν ν' := by apply ihn; simp [prfsize] at *; grind
@@ -1932,11 +1912,11 @@ lemma elimFstExists : ∀ φ ψ σ (π : nkprf σ), ∃ π', elimFst φ ψ π π
           clear B; rename_i μ
           have B : ∃ μ', elimFst φ ψ μ μ' := by apply ihn; simp [prfsize] at *; grind
           rcases B with ⟨μ', B⟩
-          exists μ'; apply elimFst.app_axraa_ef; try grind
+          exists μ'; apply elimFst.app_axraa_ef; grind
         · have C : ∃ ν', elimFst φ ψ ν ν' := by apply ihn; simp [prfsize] at *; grind
           rcases C with ⟨ν', C⟩
           exists app _ _ (ax (neg φ)) (fst _ _ ν');
-          apply elimFst.app_ax_ef <;> try grind
+          apply elimFst.app_ax_ef <;> grind
       · have B : ∃ μ', elimFst φ ψ μ μ' := by apply ihn; simp [prfsize] at *; grind
         rcases B with ⟨μ', B⟩
         have C : ∃ ν', elimFst φ ψ ν ν' := by apply ihn; simp [prfsize] at *; grind
@@ -2011,11 +1991,11 @@ lemma elimSndExists : ∀ φ ψ σ (π : nkprf σ), ∃ π', elimSnd φ ψ π π
           clear B; rename_i μ
           have B : ∃ μ', elimSnd φ ψ μ μ' := by apply ihn; simp [prfsize] at *; grind
           rcases B with ⟨μ', B⟩
-          exists μ'; apply elimSnd.app_axraa_es; try grind
+          exists μ'; apply elimSnd.app_axraa_es; grind
         · have C : ∃ ν', elimSnd φ ψ ν ν' := by apply ihn; simp [prfsize] at *; grind
           rcases C with ⟨ν', C⟩
           exists app _ _ (ax (neg ψ)) (snd _ _ ν');
-          apply elimSnd.app_ax_es <;> try grind
+          apply elimSnd.app_ax_es <;> grind
       · have B : ∃ μ', elimSnd φ ψ μ μ' := by apply ihn; simp [prfsize] at *; grind
         rcases B with ⟨μ', B⟩
         have C : ∃ ν', elimSnd φ ψ ν ν' := by apply ihn; simp [prfsize] at *; grind
@@ -2090,11 +2070,11 @@ lemma elimCaseExists : ∀ φ ψ ρ υ σ (π : nkprf σ), ∃ π', elimCase φ 
           clear B; rename_i μ
           have B : ∃ μ', elimCase φ ψ ρ υ μ μ' := by apply ihn; simp [prfsize] at *; grind
           rcases B with ⟨μ', B⟩
-          exists μ'; apply elimCase.app_axraa_ec; try grind
+          exists μ'; apply elimCase.app_axraa_ec; grind
         · have C : ∃ ν', elimCase φ ψ ρ υ ν ν' := by apply ihn; simp [prfsize] at *; grind
           rcases C with ⟨ν', C⟩
           exists (case _ _ ν' ρ υ);
-          apply elimCase.app_ax_ec <;> try grind
+          apply elimCase.app_ax_ec <;> grind
       · have B : ∃ μ', elimCase φ ψ ρ υ μ μ' := by apply ihn; simp [prfsize] at *; grind
         rcases B with ⟨μ', B⟩
         have C : ∃ ν', elimCase φ ψ ρ υ ν ν' := by apply ihn; simp [prfsize] at *; grind
@@ -2195,8 +2175,8 @@ lemma appCritCondition : ∀ α β μ ν π, π = app α β μ ν →
   · simp [eq, degree, maxDeg, cutrank, pairAdd_fst] at F
     simp [eq, maxDeg, cutrank, pairAdd_fst] at C
     exfalso; apply B; simp [eq, maxDeg, cutrank, pairAdd_fst]
-    rcases C with C | C <;> rcases F with F | F <;> try grind
-  · constructor <;> try grind
+    rcases C with C | C <;> rcases F with F | F <;> grind
+  · constructor <;> grind
 
 lemma pair1StepCondition : ∀ α β μ ν π, π = pair α β μ ν →
   maxDeg ν ≠ maxDeg π → maxDeg ν < maxDeg π ∧ maxDeg μ = maxDeg π := by
@@ -2228,7 +2208,7 @@ lemma fstCritCondition : ∀ α β μ π, π = fst α β μ →
   by_cases D : degree π < maxDeg π
   · simp [eq, degree, maxDeg, cutrank, pairAdd_fst] at D
     exfalso; apply A; simp [eq, maxDeg, cutrank, pairAdd_fst]; grind
-  · constructor <;> try grind
+  · constructor <;> grind
 
 lemma sndCritExists : ∀ α β π μ, π = snd α β μ → degree π = maxDeg π →
   maxDeg μ < maxDeg π → exists ϖ, contract π ϖ := by
@@ -2250,7 +2230,7 @@ lemma sndCritCondition : ∀ α β μ π, π = snd α β μ →
   by_cases D : degree π < maxDeg π
   · simp [eq, degree, maxDeg, cutrank, pairAdd_fst] at D
     exfalso; apply A; simp [eq, maxDeg, cutrank, pairAdd_fst]; grind
-  · constructor <;> try grind
+  · constructor <;> grind
 
 lemma caseCritExists : ∀ α β π χ μ ν, π = case α β χ μ ν →
   degree π = maxDeg π → maxDeg χ < maxDeg π →
@@ -2303,8 +2283,8 @@ lemma caseCritCondition : ∀ α β χ μ ν π, π = case α β χ μ ν →
     exfalso; apply C; simp [eq, maxDeg, cutrank, pairAdd_fst]
     simp [maxDeg] at *
     rcases D1 with D1 | D1 | D1 <;> rcases D2 with D2 | D2 <;>
-      rcases G with G | G | G  <;> try grind
-  · constructor <;> try grind
+      rcases G with G | G | G  <;> grind
+  · constructor <;> grind
 
 lemma oneStepExists : ∀ φ (π : nkprf φ),
   maxDeg π > 0 → ∃ π', oneStep _ π π' := by
@@ -2458,5 +2438,19 @@ theorem normalization : ∀ φ (π : nkprf φ), ∃ (ϖ : nkprf φ),
     intro ih; apply ih χ at e
     rcases e with ⟨ϖ, e1, e2, e3⟩
     exists ϖ; grind
+
+def isxNormal {φ : propform} (π : nkxprf φ) : Prop :=
+  ∃ (μ : nkprf φ), isNormal μ ∧ promote μ = π
+
+theorem xNormalization : ∀ φ (π : nkxprf φ), ∃ (ϖ : nkxprf φ),
+  isxNormal ϖ ∧ xHypos ϖ ⊆ xHypos π ∧ xConc ϖ = xConc π := by
+  intro φ π
+  obtain ⟨hs, cs⟩ := sanitizeAssConc φ π
+  obtain ⟨ϖ, hn, hh, hc⟩ := normalization φ (sanitize π)
+  obtain ⟨ph, pc⟩ := promoteAssConc φ ϖ
+  refine ⟨promote ϖ, ⟨ϖ, hn, rfl⟩, ?_, ?_⟩
+  · rw [ph]
+    exact fun _ hx => hs (hh hx)
+  · rw [pc, hc, cs]
 
 end nkNorm

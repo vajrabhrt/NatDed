@@ -1,8 +1,12 @@
-import Mathlib
+module
 
-import NatDed.nk
-import NatDed.Rank
-import NatDed.nkNorm
+public import NatDed.nkNorm
+
+/-!
+# Subformula property for NK.
+-/
+
+@[expose] public section
 
 set_option linter.style.setOption false
 set_option linter.flexible false
@@ -11,6 +15,7 @@ set_option linter.unusedVariables false
 set_option linter.style.lambdaSyntax false
 set_option linter.style.longLine false
 set_option linter.style.multiGoal false
+set_option linter.longDeclaration false
 
 namespace subform
 open Rank
@@ -18,7 +23,82 @@ open nk
 open nk.propform
 open nk.nkprf
 open nk.proofrule
+open classical
 open nkNorm
+
+def bar : propform → propform
+  | impl α bot => α
+  | α => impl α bot
+
+def cl : propform → Set propform
+| .bot => {bot, bar bot}
+| .letter n => {bot, bar bot, letter n, bar (letter n)}
+| .impl α β => {impl α β, bar (impl α β)} ∪ cl α ∪ cl β
+| .conj α β => {conj α β, bar (conj α β)} ∪ cl α ∪ cl β
+| .disj α β => {disj α β, bar (disj α β)} ∪ cl α ∪ cl β
+
+lemma self_cl : ∀ α, α ∈ cl α := by
+  intro α; cases α <;> simp [cl]
+
+lemma bot_cl : ∀ α, bot ∈ cl α := by
+  intro α; induction α <;> simp [cl] <;> grind
+
+lemma barbot_cl : ∀ α, bot.impl bot ∈ cl α := by
+  intro α; induction α <;> simp [cl, bar] at * <;> grind
+
+lemma impl_cl : ∀ α β, β ≠ bot → cl (impl α β) = cl (bar (impl α β)) := by
+  intro α β H; simp [bar, cl, H, bot_cl, barbot_cl]; grind
+
+lemma conj_cl : ∀ α β, cl (conj α β) = cl (bar (conj α β)) := by
+  intro α β; simp [bar, cl, bot_cl, barbot_cl]; grind
+
+lemma disj_cl : ∀ α β, cl (disj α β) = cl (bar (disj α β)) := by
+  intro α β; simp [bar, cl, bot_cl, barbot_cl]; grind
+
+lemma bar_cl : ∀ α, (∀ β, α ≠ .impl β bot) → α.impl bot ∈ cl α := by
+  intro α F; cases α <;> simp [cl, bar]
+
+lemma cl_trans : ∀ θ ψ φ : propform, θ ∈ cl ψ → ψ ∈ cl φ → θ ∈ cl φ := by
+    intro θ ψ φ; induction φ generalizing ψ
+    · simp [cl]; intro f g; simp [bar] at *;
+      rcases g with g | g <;> subst_vars <;> simp [cl, bar] at * <;> grind
+    · simp [cl]; intro f g; simp [bar] at *;
+      rcases g with g | g | g | g <;> subst_vars <;>
+        simp [cl,bar] at * <;> grind
+    · rename_i α β ihα ihβ; intro A;
+      set Hα := ihα _ A; set Hβ := ihβ _ A;
+      intro F; simp [cl] at F
+      rcases F with ((F | F) | F) | F <;> subst_vars
+      · simp [cl, bar] at A; simp [cl, bar]; grind
+      · by_cases B : β = bot
+        · subst_vars
+          simp [bar] at A; simp [cl]; simp [bar]; grind
+        · rw [impl_cl] <;> grind
+      · simp [cl]; grind
+      · simp [cl]; grind
+    · rename_i α β ihα ihβ; intro A;
+      set Hα := ihα _ A; set Hβ := ihβ _ A;
+      intro F; simp [cl] at F
+      rcases F with ((F | F) | F) | F <;> subst_vars
+      · simp [cl, bar] at A; simp [cl, bar]; grind
+      · rw [conj_cl]; grind
+      · simp [cl]; grind
+      · simp [cl]; grind
+    · rename_i α β ihα ihβ; intro A;
+      set Hα := ihα _ A; set Hβ := ihβ _ A;
+      intro F; simp [cl] at F
+      rcases F with ((F | F) | F) | F <;> subst_vars
+      · simp [cl, bar] at A; simp [cl, bar]; grind
+      · rw [disj_cl]; grind
+      · simp [cl]; grind
+      · simp [cl]; grind
+
+
+def CL (X : Set propform) : Set propform := {α | ∃ φ ∈ X, α ∈ cl φ}
+
+lemma CL_mono : ∀ X Y, X ⊆ Y → CL X ⊆ CL Y := by
+  intro X Y hss
+  simp [CL]; intro a x F G; exists x; grind
 
 inductive isNeutral : {φ : propform} → nkprf φ → Prop where
 | axNeut : ∀ α π, π = ax α → isNeutral π
@@ -196,7 +276,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
         by_cases A : φ = neg α
         · subst_vars; rw [cl_neg α μ] at H2 <;> grind
         · right; exists φ
-    · intro H; cases H <;> try grind
+    · intro H; cases H <;> grind
   · -- abs
     rename_i α β μ ihμ
     constructor
@@ -211,7 +291,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
             · right; exists σ; simp [H]; intro C; subst_vars; grind
         · apply normal_sp _ _ (abs α β μ);
           simp [subproofs]; right; simp [self_sp]; assumption
-    · intro H; cases H <;> try grind
+    · intro H; cases H <;> grind
   · -- app
     rename_i α β μ ν ihμ ihν
     have A :  isNormal (app α β μ ν) →
@@ -231,7 +311,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
             set X := cl_trans _ _ _ H F2;
             exists τ; simp [X]; simp [hypos, F1]
           · exists σ; simp [H2]; simp [hypos,H1]
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
       · apply ihν.1 at H
         · simp [CL, conc] at H; simp [CL]; rcases H with H | ⟨σ, ⟨H1,H2⟩⟩
           · simp [CL] at F; rcases F with ⟨τ,⟨F1,F2⟩⟩
@@ -241,7 +321,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
             }
             exists τ; simp [X]; simp [hypos, F1]
           · exists σ; simp [H2]; simp [hypos,H1]
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
     }
     constructor
     · intro H x G; apply A H at G; simp [CL]; simp [CL] at G; simp [G]
@@ -271,7 +351,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
         · apply normal_sp _ _ (pair α β μ ν);
           simp [subproofs]; right; simp [self_sp];
           assumption
-    · intro H; cases H <;> try grind
+    · intro H; cases H <;> grind
   · -- fst
     rename_i α β μ ihμ
     have A : isNormal (fst α β μ) →
@@ -291,7 +371,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
             set X := cl_trans _ _ _ H F2;
             exists τ
           · exists σ
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
     }
     constructor
     · intro H x G; apply A H at G; simp [CL]; simp [CL] at G; simp [G]
@@ -315,7 +395,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
             set X := cl_trans _ _ _ H F2;
             exists τ
           · exists σ
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
     }
     constructor
     · intro H x G; apply A H at G; simp [CL]; simp [CL] at G; simp [G]
@@ -334,7 +414,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
             · right; exists σ
         · apply normal_sp _ _ (left α β μ);
           simp [subproofs]; right; simp [self_sp]; assumption
-    · intro H; cases H <;> try grind
+    · intro H; cases H <;> grind
   · -- right
     rename_i α β μ ihμ
     constructor
@@ -349,7 +429,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
             · right; exists σ
         · apply normal_sp _ _ (right α β μ);
           simp [subproofs]; right; simp [self_sp]; assumption
-    · intro H; cases H <;> try grind
+    · intro H; cases H <;> grind
   · -- case
     rename_i α β χ μ ν ihχ ihμ ihν
     have A :  isNormal (case α β χ μ ν) →
@@ -370,7 +450,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
         grind
       }
       simp [formsin] at H; rcases H with (H | H) | H
-      · apply ihχ.2 at H; apply CL_cong (hypos χ); simp [hypos]
+      · apply ihχ.2 at H; apply CL_mono (hypos χ); simp [hypos]
         grind; grind; grind
       · apply ihμ.2 at H
         · by_cases G : x ∈ cl α
@@ -379,7 +459,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
               apply cl_trans (ψ := α.disj β)
               apply cl_trans; exact G; simp [cl, self_cl]; exact F2
             }
-            apply CL_cong (hypos χ); simp [hypos]; grind;
+            apply CL_mono (hypos χ); simp [hypos]; grind;
             simp [CL]; exists τ
           · simp [CL] at H; rcases H with ⟨τ, H1, H2⟩
             simp [CL]; exists τ; simp [hypos, H2]
@@ -392,7 +472,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
               apply cl_trans (ψ := α.disj β)
               apply cl_trans; exact G; simp [cl, self_cl]; exact F2
             }
-            apply CL_cong (hypos χ); simp [hypos]; grind;
+            apply CL_mono (hypos χ); simp [hypos]; grind;
             simp [CL]; exists τ
           · simp [CL] at H; rcases H with ⟨τ, H1, H2⟩
             simp [CL]; exists τ; simp [hypos, H2]
@@ -401,7 +481,7 @@ lemma formsin_normal : ∀ φ (π : nkprf φ),
     }
     constructor
     · intro Hnorm; apply A at Hnorm; intro x Hx; apply Hnorm at Hx;
-      apply CL_cong (hypos (case α β χ μ ν)); grind; assumption
+      apply CL_mono (hypos (case α β χ μ ν)); grind; assumption
     · intro Hneut; apply A; apply neutral_normal; assumption
 
 theorem subformula : ∀ φ (π : nkprf φ), ∃ (ϖ : nkprf φ),
@@ -412,5 +492,19 @@ theorem subformula : ∀ φ (π : nkprf φ), ∃ (ϖ : nkprf φ),
   rcases h with ⟨ϖ, h1, h2, h3⟩
   exists ϖ; simp [h2, h3]; apply (formsin_normal _ ϖ).1 at h1
   rw [← h3]; simp at h1; assumption
+
+lemma promoteForms : ∀ φ (π : nkprf φ), xFormsIn (promote π) = formsin π := by
+  intro φ π; induction π <;> simp [promote, xFormsIn, formsin, *]
+
+theorem xSubFormula : ∀ φ (π : nkxprf φ), ∃ (ϖ : nkxprf φ),
+  xHypos ϖ ⊆ xHypos π ∧ xConc ϖ = xConc π ∧
+  xFormsIn ϖ ⊆ CL (xHypos ϖ ∪ {xConc ϖ}) := by
+  intro φ π
+  rcases subformula φ (sanitize π) with ⟨ϖ, A, B, C⟩
+  refine ⟨promote ϖ, ?_, ?_, ?_⟩
+  · rw [(promoteAssConc φ ϖ).1];
+    apply subset_trans; exact A; simp [sanitizeAssConc]
+  · rw [(promoteAssConc φ ϖ).2, B]; simp [sanitizeAssConc]
+  · rwa [promoteForms, (promoteAssConc φ ϖ).1, (promoteAssConc φ ϖ).2]
 
 end subform

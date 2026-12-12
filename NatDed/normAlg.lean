@@ -1,5 +1,12 @@
-import Mathlib
-import NatDed.njNorm
+module
+
+public import NatDed.njNorm
+
+/-!
+# Subformula property for NJ.
+-/
+
+@[expose] public section
 
 set_option linter.style.setOption false
 set_option linter.flexible false
@@ -41,9 +48,9 @@ def graftum {φ ψ} (ρ : njprf φ) (π: njprf ψ) : njprf ψ :=
 lemma graft_graftum : ∀ ψ φ (ρ : njprf ψ) (π ϖ : njprf φ),
       graft ρ π ϖ ↔ ϖ = graftum ρ π := by
   intro ψ φ ρ π ϖ; constructor <;> intro A
-  · induction A <;> simp [graftum] <;> try grind
+  · induction A <;> simp [graftum] <;> grind
   · subst_vars; induction π <;> simp [graftum] <;>
-      try (constructor <;> try grind)
+      try (constructor <;> grind)
     · rename_i α; by_cases H : α = ψ
       · rw [H]; simp; constructor
       · simp [H]; constructor; grind
@@ -74,7 +81,7 @@ def contractum {φ} (π: njprf φ) : njprf φ :=
 lemma contract_contractum : ∀ φ (π: njprf φ), isCut π →
     contract π (contractum π) := by
   intro φ π A; cases A <;>
-    simp [contractum] <;> try constructor
+    simp [contractum] <;> constructor
   all_goals rw [graft_graftum]
 
 def stepOne {φ} (π : njprf φ) : njprf φ :=
@@ -264,35 +271,34 @@ theorem norm_concAss : ∀ φ (π : njprf φ),
     grind
 
 -- Can we compute normal forms? Let us see!
-
-def α : propform := letter 0
-def β : propform := letter 1
-def π : njprf (impl α (impl β α)) :=
-  abs α _ (abs β _ (fst α β (pair α β (ax α) (ax β))))
-
-#eval normalize π
-
-def μ : njprf (impl α (impl β β)) :=
-  abs α (impl β β)
-    (abs β β
-      (app α β  (
-                  case α β (impl α β) (left α β (ax α)) (abs α β (ax β)) (abs α β (ax β))
-                )
-                (ax α)
-      )
-    )
-
-#eval normalize μ
-
-#eval stepOne μ
-#eval stepOne (stepOne μ)
-#eval stepOne (stepOne (stepOne μ))
-#eval stepOne (stepOne (stepOne (stepOne μ)))
-#eval cutrank μ
-#eval cutrank (stepOne μ)
-#eval cutrank (stepOne (stepOne μ))
-#eval cutrank (stepOne (stepOne (stepOne μ)))
-#eval cutrank (stepOne (stepOne (stepOne (stepOne μ))))
+-- 
+-- def α : propform := letter 0
+-- def β : propform := letter 1
+-- def π : njprf (impl α (impl β α)) :=
+--   abs α _ (abs β _ (fst α β (pair α β (ax α) (ax β))))
+-- 
+-- #eval normalize π
+-- 
+-- def μ : njprf (impl α (impl β β)) :=
+--   abs α (impl β β)
+--     (abs β β
+--       (app α β  (
+--                   case α β (impl α β) (left α β (ax α)) (abs α β (ax β)) (abs α β (ax β))
+--                 )
+--                 (ax α)
+--       )
+--     )
+-- 
+-- #eval normalize μ
+-- 
+-- #eval stepOne μ
+-- #eval stepOne (stepOne μ)
+-- #eval stepOne (stepOne (stepOne μ))
+-- #eval stepOne (stepOne (stepOne (stepOne μ)))
+-- #eval cutrank μ
+-- #eval cutrank (stepOne μ)
+-- #eval cutrank (stepOne (stepOne μ))
+-- #eval cutrank (stepOne (stepOne (stepOne μ)))
+-- #eval cutrank (stepOne (stepOne (stepOne (stepOne μ))))
 
 end normAlg
-

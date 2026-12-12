@@ -1,8 +1,12 @@
-import Mathlib
+module
 
-import NatDed.nj
-import NatDed.Rank
-import NatDed.njNorm
+public import NatDed.njNorm
+
+/-!
+# Subformula property for NJ.
+-/
+
+@[expose] public section
 
 set_option linter.style.setOption false
 set_option linter.flexible false
@@ -11,6 +15,7 @@ set_option linter.unusedVariables false
 set_option linter.style.lambdaSyntax false
 set_option linter.style.longLine false
 set_option linter.style.multiGoal false
+set_option linter.longDeclaration false
 
 namespace subform
 open Rank
@@ -33,34 +38,46 @@ lemma neutral_normal : ∀ φ (π : njprf φ), isNeutral π → isNormal π := b
 
 lemma normal_sp : ∀ φ ψ (π : njprf φ) (π' : njprf ψ),
   ⟨ψ, π'⟩ ∈ subproofs π → isNormal π → isNormal π' := by
-  unhygienic
   intro φ ψ π π' Hsp Hnorm; induction Hnorm <;>
     subst_vars <;> simp [subproofs] at Hsp <;> try grind
-  · cases Hsp; apply isNormal.axNorm; rfl
-  · cases Hsp <;> try grind
-    cases h; by_cases  ψ = bot
-    subst_vars; exfalso; apply a_2; apply isCut.empBot
+  · rename_i α; cases Hsp; apply isNormal.axNorm; rfl
+  · rename_i α μ f ih g
+    cases Hsp <;> try grind
+    rename_i h;
+    cases h; by_cases ψ = bot
+    subst_vars; exfalso; apply g; apply isCut.empBot
     apply isNormal.empNorm; rfl; grind; grind
   · cases Hsp <;> try grind
-    cases h; apply isNormal.absNorm; rfl; grind
+    rename_i α β μ f ih g;
+    cases g; apply isNormal.absNorm; rfl; grind
   · cases Hsp <;> try grind
+    rename_i α β μ ν f g ih1 ih2 h j;
+    cases j <;> try grind
+    rename_i j; cases j;
+    apply isNormal.appNorm; rfl; grind; grind; grind
+  · cases Hsp <;> try grind
+    rename_i α β μ ν f g ih1 ih2 h;
     cases h <;> try grind
-    cases h_1; apply isNormal.appNorm; rfl; grind; grind; grind
+    rename_i h; cases h;
+    apply isNormal.pairNorm; rfl; grind; grind
   · cases Hsp <;> try grind
-    cases h <;> try grind
-    cases h_1; apply isNormal.pairNorm; rfl; grind; grind
-  · cases Hsp <;> try grind
+    rename_i α β μ f ih g h;
     cases h; apply isNormal.fstNorm; rfl; grind; grind
   · cases Hsp <;> try grind
+    rename_i α β μ f ih g h;
     cases h; apply isNormal.sndNorm; rfl; grind; grind
   · cases Hsp <;> try grind
-    cases h; apply isNormal.leftNorm; rfl; grind
+    rename_i α β μ f ih g;
+    cases g; apply isNormal.leftNorm; rfl; grind
   · cases Hsp <;> try grind
-    cases h; apply isNormal.rightNorm; rfl; grind
+    rename_i α β μ f ih g;
+    cases g; apply isNormal.rightNorm; rfl; grind
   · cases Hsp <;> try grind
-    cases h <;> try grind
-    cases h_1 <;> try grind
-    cases h; apply isNormal.caseNorm; rfl; grind; grind; grind; grind
+    rename_i α β δ χ μ ν f g h ih1 ih2 ih3 j k
+    cases k <;> try grind
+    rename_i k; cases k <;> try grind
+    rename_i k; cases k; apply isNormal.caseNorm;
+    rfl; grind; grind; grind; grind
 
 lemma empNormal_msp : ∀ α μ, isNormal (emp α μ) → isNeutral μ := by
   intro α μ Hnorm; cases Hnorm <;> try grind
@@ -164,7 +181,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
       · simp [H, SF, conc, self_sf]
       · apply ihμ.2 (empNormal_msp _ _ Hnorm) at H
         simp [SF, hypos]; right; assumption
-    · intro H; cases H <;> try grind
+    · intro H; cases H <;> grind
   · -- abs
     rename_i α β μ ihμ
     constructor
@@ -179,7 +196,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
             · right; exists σ; simp [H]; intro C; subst_vars; grind
         · apply normal_sp _ _ (abs α β μ);
           simp [subproofs]; right; simp [self_sp]; assumption
-    · intro H; cases H <;> try grind
+    · intro H; cases H <;> grind
   · -- app
     rename_i α β μ ν ihμ ihν
     have A :  isNormal (app α β μ ν) →
@@ -199,7 +216,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
             set X := sf_trans _ _ _ H F2;
             exists τ; simp [X]; simp [hypos, F1]
           · exists σ; simp [H2]; simp [hypos,H1]
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
       · apply ihν.1 at H
         · simp [SF, conc] at H; simp [SF]; rcases H with H | ⟨σ, ⟨H1,H2⟩⟩
           · simp [SF] at F; rcases F with ⟨τ,⟨F1,F2⟩⟩
@@ -209,7 +226,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
             }
             exists τ; simp [X]; simp [hypos, F1]
           · exists σ; simp [H2]; simp [hypos,H1]
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
     }
     constructor
     · intro H x G; apply A H at G; simp [SF]; simp [SF] at G; simp [G]
@@ -239,7 +256,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
         · apply normal_sp _ _ (pair α β μ ν);
           simp [subproofs]; right; simp [self_sp];
           assumption
-    · intro H; cases H <;> try grind
+    · intro H; cases H <;> grind
   · -- fst
     rename_i α β μ ihμ
     have A : isNormal (fst α β μ) →
@@ -259,7 +276,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
             set X := sf_trans _ _ _ H F2;
             exists τ
           · exists σ
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
     }
     constructor
     · intro H x G; apply A H at G; simp [SF]; simp [SF] at G; simp [G]
@@ -283,7 +300,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
             set X := sf_trans _ _ _ H F2;
             exists τ
           · exists σ
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
     }
     constructor
     · intro H x G; apply A H at G; simp [SF]; simp [SF] at G; simp [G]
@@ -302,7 +319,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
             · right; exists σ
         · apply normal_sp _ _ (left α β μ);
           simp [subproofs]; right; simp [self_sp]; assumption
-    · intro H; cases H <;> try grind
+    · intro H; cases H <;> grind
   · -- right
     rename_i α β μ ihμ
     constructor
@@ -317,7 +334,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
             · right; exists σ
         · apply normal_sp _ _ (right α β μ);
           simp [subproofs]; right; simp [self_sp]; assumption
-    · intro H; cases H <;> try grind
+    · intro H; cases H <;> grind
   · -- case
     rename_i α β δ χ μ ν ihχ ihμ ihν
     have A :  isNormal (case α β δ χ μ ν) →
@@ -334,7 +351,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
             set X := sf_trans _ _ _ H F2;
             right; exists τ; simp [X, hypos, F1]
           · right; exists σ; simp [H2,hypos,H1]
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
       · apply ihμ.1 at H
         · simp [SF, conc] at H; simp [SF]; rcases H with H | ⟨σ, ⟨H1,H2⟩⟩
           · simp [hypos, H]
@@ -347,7 +364,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
               right; exists τ; simp [hypos,X,F1]
             · right; exists σ; simp [H2, hypos]; left; right;
               simp [H1]; intro C; grind
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
       · apply ihν.1 at H
         · simp [SF, conc] at H; simp [SF]; rcases H with H | ⟨σ, ⟨H1,H2⟩⟩
           · simp [hypos, H]
@@ -360,7 +377,7 @@ lemma formsin_normal : ∀ φ (π : njprf φ),
               right; exists τ; simp [hypos,X,F1]
             · right; exists σ; simp [H2, hypos]; right;
               simp [H1]; intro C; grind
-        · cases Hnorm <;> try grind
+        · cases Hnorm <;> grind
     }
     constructor
     · exact A

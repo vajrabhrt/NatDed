@@ -1,5 +1,16 @@
-import Mathlib
+module
 
+public import Mathlib
+
+/-!
+# Natural deduction in NK
+This file formalises the natural deduction system NK for classical
+propositional logic.
+-/
+
+@[expose] public section
+
+set_option linter.privateModule false
 set_option linter.style.setOption false
 set_option linter.flexible false
 set_option linter.style.whitespace false
@@ -23,10 +34,6 @@ def neg (α : propform) : propform := .impl α .bot
 
 open propform
 
-def bar : propform → propform
-  | impl α bot => α
-  | α => impl α bot
-
 def sz : propform → ℕ
 | .bot => 1
 | .letter _ => 1
@@ -37,75 +44,9 @@ def sz : propform → ℕ
 lemma sz_gt_0 : ∀ α, sz α > 0 := by
   intro α; cases α <;> simp [sz]
 
-def cl : propform → Set propform
-| .bot => {bot, bar bot}
-| .letter n => {bot, bar bot, letter n, bar (letter n)}
-| .impl α β => {impl α β, bar (impl α β)} ∪ cl α ∪ cl β
-| .conj α β => {conj α β, bar (conj α β)} ∪ cl α ∪ cl β
-| .disj α β => {disj α β, bar (disj α β)} ∪ cl α ∪ cl β
-
-lemma self_cl : ∀ α, α ∈ cl α := by
-  intro α; cases α <;> simp [cl]
-
-lemma bot_cl : ∀ α, bot ∈ cl α := by
-  intro α; induction α <;> simp [cl] <;> grind
-
-lemma barbot_cl : ∀ α, bot.impl bot ∈ cl α := by
-  intro α; induction α <;> simp [cl, bar] at * <;> grind
-
-lemma impl_cl : ∀ α β, β ≠ bot → cl (impl α β) = cl (bar (impl α β)) := by
-  intro α β H; simp [bar, cl, H, bot_cl, barbot_cl]; grind
-
-lemma conj_cl : ∀ α β, cl (conj α β) = cl (bar (conj α β)) := by
-  intro α β; simp [bar, cl, bot_cl, barbot_cl]; grind
-
-lemma disj_cl : ∀ α β, cl (disj α β) = cl (bar (disj α β)) := by
-  intro α β; simp [bar, cl, bot_cl, barbot_cl]; grind
-
-lemma cl_trans : ∀ θ ψ φ : propform, θ ∈ cl ψ → ψ ∈ cl φ → θ ∈ cl φ := by
-    intro θ ψ φ; induction φ generalizing ψ
-    · simp [cl]; intro f g; simp [bar] at *;
-      rcases g with g | g <;> subst_vars <;> simp [cl, bar] at * <;> grind
-    · simp [cl]; intro f g; simp [bar] at *;
-      rcases g with g | g | g | g <;> subst_vars <;>
-        simp [cl,bar] at * <;> grind
-    · rename_i α β ihα ihβ; intro A;
-      set Hα := ihα _ A; set Hβ := ihβ _ A;
-      intro F; simp [cl] at F
-      rcases F with ((F | F) | F) | F <;> subst_vars
-      · simp [cl, bar] at A; simp [cl, bar]; grind
-      · by_cases B : β = bot
-        · subst_vars
-          simp [bar] at A; simp [cl]; simp [bar]; grind
-        · rw [impl_cl] <;> grind
-      · simp [cl]; grind
-      · simp [cl]; grind
-    · rename_i α β ihα ihβ; intro A;
-      set Hα := ihα _ A; set Hβ := ihβ _ A;
-      intro F; simp [cl] at F
-      rcases F with ((F | F) | F) | F <;> subst_vars
-      · simp [cl, bar] at A; simp [cl, bar]; grind
-      · rw [conj_cl]; grind
-      · simp [cl]; grind
-      · simp [cl]; grind
-    · rename_i α β ihα ihβ; intro A;
-      set Hα := ihα _ A; set Hβ := ihβ _ A;
-      intro F; simp [cl] at F
-      rcases F with ((F | F) | F) | F <;> subst_vars
-      · simp [cl, bar] at A; simp [cl, bar]; grind
-      · rw [disj_cl]; grind
-      · simp [cl]; grind
-      · simp [cl]; grind
-
-def CL (X: Set propform) : Set propform := {α | ∃ φ ∈ X, α ∈ cl φ}
-
-lemma CL_cong : ∀ X Y : Set propform, X ⊆ Y → CL X ⊆ CL Y := by
-    intro X Y hss
-    simp [CL]; intro a x xinX aincl
-    exists x; grind
-
 -- Defining Natural Deduction proofs for classical propositional logic
--- The System NK
+-- The System NK (this is restricted,
+-- in that the `case` rule always has conclusion `bot`)
 
 inductive nkprf : propform → Type
 | ax :  ∀ α, nkprf α
@@ -293,3 +234,109 @@ theorem ex2 : ∀ (α : propform),
   simp [hypos, neg]
 
 end nk
+
+
+namespace classical
+-- Syntax of classical propositional logic
+
+open nk
+open propform
+open nkprf
+
+-- nkxprf has arbitrary conclusion for the case rule
+
+inductive nkxprf : propform → Type
+| ax :  ∀ α, nkxprf α
+| raa : ∀ α , nkxprf bot → nkxprf α
+| abs : ∀ α β, nkxprf β → nkxprf (impl α β)
+| app: ∀ α β, nkxprf (impl α β) → nkxprf α → nkxprf β
+| pair : ∀ α β, nkxprf α → nkxprf β → nkxprf (conj α β)
+| fst : ∀ α β, nkxprf (conj α β) → nkxprf α
+| snd : ∀ α β, nkxprf (conj α β) → nkxprf β
+| left : ∀ α β, nkxprf α → nkxprf (disj α β)
+| right : ∀ α β, nkxprf β → nkxprf (disj α β)
+| case : ∀ α β δ, nkxprf (disj α β) → nkxprf δ → nkxprf δ → nkxprf δ
+deriving Repr, DecidableEq
+
+def xHypos {α : propform} : (π: nkxprf α) → Set propform
+| .ax β =>  {β}
+| .raa α μ => xHypos μ \ {neg α}
+| .abs α _ μ =>  xHypos μ \ {α}
+| .app _ _ μ ν => xHypos μ ∪ xHypos ν
+| .pair _ _ μ ν => xHypos μ ∪ xHypos ν
+| .fst _ _ μ =>  xHypos μ
+| .snd _ _ μ =>  xHypos μ
+| .left _ _ μ => xHypos μ
+| .right _ _ μ => xHypos μ
+| .case α β δ χ μ ν => xHypos χ ∪ (xHypos μ \ {α}) ∪ (xHypos ν \ {β})
+
+def xConc {α : propform} (π: nkxprf α) : propform := α
+
+def xFormsIn {α} (π: nkxprf α) : Set propform :=
+  match π with
+  | .ax α => {α}
+  | .raa α μ => {α} ∪ xFormsIn μ
+  | .abs α β μ =>  {impl α β} ∪ xFormsIn μ
+  | .app _ β μ ν => {β} ∪ xFormsIn μ ∪ xFormsIn ν
+  | .pair α β μ ν => {conj α β} ∪ xFormsIn μ  ∪ xFormsIn ν
+  | .fst α _ μ =>  {α} ∪ xFormsIn μ
+  | .snd _ β μ =>  {β} ∪ xFormsIn μ
+  | .left α β μ => {disj α β} ∪ xFormsIn μ
+  | .right α β μ => {disj α β} ∪ xFormsIn μ
+  | .case _ _ _ χ μ ν => xFormsIn χ ∪ xFormsIn μ ∪ xFormsIn ν
+
+def xDeducible (X : Set propform) (α : propform) : Prop :=
+  ∃ (π: nkxprf α), xHypos π ⊆ X
+
+def xProvable (α : propform) : Prop := xDeducible ∅ α
+
+def sanitize {α : propform} : nkxprf α → nkprf α
+| .ax α =>  .ax α
+| .raa α μ => .raa α (sanitize μ)
+| .abs α β μ =>  .abs α β (sanitize μ)
+| .app α β μ ν => .app α β (sanitize μ) (sanitize ν)
+| .pair α β μ ν => .pair α β (sanitize μ) (sanitize ν)
+| .fst α β μ  => .fst α β (sanitize μ)
+| .snd α β μ => .snd α β (sanitize μ)
+| .left α β μ => .left α β (sanitize μ)
+| .right α β μ => .right α β (sanitize μ)
+| .case α β δ χ μ ν => .raa δ
+        (.case α β (sanitize χ) (.app _ _ (.ax (neg δ)) (sanitize μ))
+                                (.app _ _ (.ax (neg δ)) (sanitize ν))
+        )
+
+lemma sanitizeAssConc : ∀ (α : propform) (π : nkxprf α),
+  hypos (sanitize π) ⊆ xHypos π ∧ conc (sanitize π) = xConc π := by
+  intro α π; constructor
+  · induction π <;> clear α
+    · rename_i α; simp [sanitize, hypos, xHypos]
+    · rename_i α μ ih; simp [sanitize, hypos, xHypos]; grind
+    · rename_i α β μ ih; simp [sanitize, hypos, xHypos]; grind
+    · rename_i α β μ ν ih1 ih2; simp [sanitize, hypos, xHypos]; grind
+    · rename_i α β μ ν ih1 ih2; simp [sanitize, hypos, xHypos]; grind
+    · rename_i α β μ ih; simp [sanitize, hypos, xHypos, ih]
+    · rename_i α β μ ih; simp [sanitize, hypos, xHypos, ih]
+    · rename_i α β μ ih; simp [sanitize, hypos, xHypos, ih]
+    · rename_i α β μ ih; simp [sanitize, hypos, xHypos, ih]
+    · rename_i α β δ χ μ ν ih1 ih2 ih3
+      simp [sanitize, hypos, xHypos, neg]; grind
+  · simp [conc, xConc]
+
+def promote {α : propform} : nkprf α → nkxprf α
+| .ax α => .ax α
+| .raa α μ => .raa α (promote μ)
+| .abs α β μ => .abs α β (promote μ)
+| .app α β μ ν => .app α β (promote μ) (promote ν)
+| .pair α β μ ν => .pair α β (promote μ) (promote ν)
+| .fst α β μ => .fst α β (promote μ)
+| .snd α β μ => .snd α β (promote μ)
+| .left α β μ => .left α β (promote μ)
+| .right α β μ => .right α β (promote μ)
+| .case α β χ μ ν => .case α β bot (promote χ) (promote μ) (promote ν)
+
+lemma promoteAssConc : ∀ (α : propform) (π : nkprf α),
+    xHypos (promote π) = hypos π ∧ xConc (promote π) = conc π := by
+  intro α π
+  induction π <;> simp_all [promote, hypos, xHypos, conc, xConc]
+
+end classical
