@@ -16,4 +16,8 @@ rev = "v4.37.0-rc2"
 
 [[lean_lib]]
 name = "NatDed"
-globs = ["NatDed.+"]
+roots = ["NatDed.Rank", "NatDed.boolean", "NatDed.kripke",
+         "NatDed.nj", "NatDed.njNorm",
+         "NatDed.nk", "NatDed.nkNorm", "NatDed.nkNormAlg", "NatDed.nksubForm",
+         "NatDed.nkLite", "NatDed.nkLiteNorm", "NatDed.nkLiteAlg", "NatDed.nkLiteSF",
+         "NatDed.normAlg", "NatDed.subForm"]
